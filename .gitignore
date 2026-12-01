@@ -1,0 +1,17 @@
+
+# Environment variables and secrets
+.env
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.pyc
+
+# SQLite database
+*.db
+
+# Editor settings
+.vscode/
