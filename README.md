@@ -212,3 +212,8 @@ The frontend will communicate with the FastAPI backend to provide a complete cha
 ## Author
 
 Developed as a practical software development and AI integration project.
+## Application Screenshot
+
+Here is a preview of the DSA AI Tutor interface:
+
+![DSA AI Tutor Interface](docs/screenshots/dsa-tutor-interface.webp)
