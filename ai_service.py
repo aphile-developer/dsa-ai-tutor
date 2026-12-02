@@ -66,3 +66,66 @@ def generate_reply(history):
                 time.sleep(3)
 
     raise RuntimeError("All available AI models failed.")
+
+
+def stream_reply(history):
+    """Yield the AI's answer in small pieces while it is being written."""
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT}
+    ] + history[-12:]
+
+    for model in MODELS:
+
+        for attempt in range(2):
+
+            # Once text has started, we cannot switch models any more.
+            started = False
+
+            try:
+                stream = client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    max_tokens=800,
+                    stream=True
+                )
+
+                for chunk in stream:
+
+                    if not chunk.choices:
+                        continue
+
+                    piece = chunk.choices[0].delta.content
+
+                    if piece:
+                        started = True
+                        yield piece
+
+                if started:
+                    return
+
+                # The model sent nothing, so try the next one.
+                break
+
+            except groq.APIStatusError as error:
+
+                if started:
+                    raise
+
+                if error.status_code in (404, 429):
+                    break
+
+                if error.status_code >= 500:
+                    time.sleep(3)
+                    continue
+
+                raise
+
+            except groq.APIConnectionError:
+
+                if started:
+                    raise
+
+                time.sleep(3)
+
+    raise RuntimeError("All available AI models failed.")

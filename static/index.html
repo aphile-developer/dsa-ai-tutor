@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA Tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F7F9; --grid:rgba(47,91,234,.08); --panel:#FFFFFF; --ink:#17233B;
+  --muted:#5B6B82; --line:#D5DDE6; --blue:#2F5BEA; --blue-dark:#2347C0;
+  --hl:#FFE27A; --hl-soft:rgba(255,226,122,.55); --err:#B3261E; --err-bg:#FDECEA;
+  --code-bg:#17233B; --code-fg:#E8EEF7;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper)}
+button,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:280px 1fr;height:100dvh}
+
+/* sidebar */
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:20px 20px 12px;font-weight:700;font-size:20px;letter-spacing:-.01em}
+.brand span{background:linear-gradient(transparent 58%,var(--hl) 58%);padding:0 2px}
+.new{margin:4px 16px 12px;min-height:42px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+.new:hover{background:var(--blue-dark)}
+#list{flex:1;overflow-y:auto;padding:0 8px 16px}
+#list button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:10px 12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list button:hover{background:var(--paper)}
+#list button[aria-current="true"]{background:var(--hl-soft);font-weight:600}
+.list-note{padding:10px 12px;color:var(--muted);font-size:14px}
+
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menuBtn{display:none;min-height:38px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-weight:500}
+
+.log{flex:1;overflow-y:auto;padding:24px max(16px,calc((100% - 720px)/2));display:flex;flex-direction:column;gap:16px}
+.msg{max-width:100%;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;max-width:80%;background:var(--blue);color:#fff;padding:10px 14px;border-radius:14px 14px 4px 14px;white-space:pre-wrap}
+.msg.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--hl);border-radius:4px 14px 14px 14px;padding:12px 16px;max-width:92%}
+.msg.assistant>:first-child{margin-top:0}.msg.assistant>:last-child{margin-bottom:0}
+.msg p{margin:.6em 0}
+.msg ul,.msg ol{margin:.6em 0;padding-left:1.4em}
+.msg li{margin:.25em 0}
+.msg code{font:500 .9em "JetBrains Mono",ui-monospace,Consolas,monospace;background:var(--hl-soft);padding:1px 5px;border-radius:4px}
+.msg pre{margin:.8em 0;background:var(--code-bg);color:var(--code-fg);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.5}
+.msg pre code{background:none;padding:0;color:inherit;font-weight:400}
+.msg.error{align-self:flex-start;background:var(--err-bg);color:var(--err);border:1px solid #F3C3BE;border-radius:10px;padding:10px 14px}
+.msg.error p{margin:0 0 8px}
+.msg.error button{min-height:36px;padding:0 14px;border:1px solid var(--err);background:#fff;color:var(--err);border-radius:8px;font-weight:600;cursor:pointer}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--hl);border-radius:4px 14px 14px 14px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+.empty{margin:auto;max-width:520px;text-align:left}
+.empty h2{margin:0 0 8px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.empty p{margin:0 0 20px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--panel);border-radius:999px;cursor:pointer}
+.chips button:hover{border-color:var(--blue);color:var(--blue)}
+
+/* composer */
+.composer{display:flex;align-items:flex-end;gap:10px;padding:14px max(16px,calc((100% - 720px)/2)) 18px;background:linear-gradient(transparent,var(--paper) 30%)}
+.box{flex:1;position:relative}
+#input{display:block;width:100%;resize:none;max-height:160px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.45}
+#count{position:absolute;right:12px;bottom:-16px;font-size:12px;color:var(--muted)}
+#count.warn{color:var(--err);font-weight:600}
+#send{min-height:46px;padding:0 20px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+#send:hover:not(:disabled){background:var(--blue-dark)}
+#send:disabled{opacity:.55;cursor:not-allowed}
+
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 20% 0 0;z-index:5;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 0 100vmax rgba(23,35,59,0)}
+  .side.open{transform:none;box-shadow:0 0 0 100vmax rgba(23,35,59,.45)}
+  #menuBtn{display:inline-block}
+  .empty h2{font-size:25px}
+  .msg.user{max-width:88%}.msg.assistant{max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.6}.side{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Conversations">
+    <div class="brand"><span>DSA Tutor</span></div>
+    <button class="new" id="newBtn" type="button">New conversation</button>
+    <nav id="list"></nav>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <button id="menuBtn" type="button" aria-controls="side" aria-expanded="false">Chats</button>
+      <h1 id="title">New conversation</h1>
+    </header>
+    <div id="log" class="log" role="log" aria-live="polite"></div>
+    <form id="form" class="composer" autocomplete="off">
+      <div class="box">
+        <textarea id="input" rows="1" maxlength="500" placeholder="Ask about arrays, stacks, recursion, Big-O…" aria-label="Your message"></textarea>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const log = $('#log'), input = $('#input'), form = $('#form'), sendBtn = $('#send'),
+      list = $('#list'), titleEl = $('#title'), count = $('#count'), side = $('#side'), menuBtn = $('#menuBtn');
+const SUGGESTIONS = ["What is a stack?", "Explain Big-O with a simple example", "Give me a hint for the two-sum problem"];
+let currentId = null, busy = false, conversations = [];
+
+/* ---------- safe, minimal markdown (escape first, then format) ---------- */
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function inline(s){
+  return s.split(/(`[^`]+`)/).map(p =>
+    p.length > 1 && p[0] === '`' && p.endsWith('`')
+      ? '<code>' + esc(p.slice(1, -1)) + '</code>'
+      : esc(p).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  ).join('');
+}
+function blocks(t){
+  return t.trim().split(/\n{2,}/).filter(Boolean).map(b => {
+    const lines = b.split('\n');
+    if (lines.every(l => /^\s*[-*•]\s+/.test(l)))
+      return '<ul>' + lines.map(l => '<li>' + inline(l.replace(/^\s*[-*•]\s+/, '')) + '</li>').join('') + '</ul>';
+    if (lines.every(l => /^\s*\d+[.)]\s+/.test(l)))
+      return '<ol>' + lines.map(l => '<li>' + inline(l.replace(/^\s*\d+[.)]\s+/, '')) + '</li>').join('') + '</ol>';
+    const h = b.match(/^#{1,4}\s+(.*)$/);
+    if (h && lines.length === 1) return '<p><strong>' + inline(h[1]) + '</strong></p>';
+    return '<p>' + lines.map(inline).join('<br>') + '</p>';
+  }).join('');
+}
+function render(md){
+  return md.split('```').map((seg, i) =>
+    i % 2 === 1
+      ? '<pre><code>' + esc(seg.replace(/^\w*\n/, '').replace(/\n$/, '')) + '</code></pre>'
+      : blocks(seg)
+  ).join('');
+}
+
+/* ---------- API ---------- */
+async function api(path, body){
+  let res;
+  try {
+    res = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined);
+  } catch {
+    throw new Error("Can't reach the server. Check that it's running, then try again.");
+  }
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) throw httpError(res.status, data);
+  return data;
+}
+function httpError(status, data){
+  const detail = data && data.detail;
+  if (status === 503) return new Error(typeof detail === 'string' ? detail : 'The AI service is busy. Try again in a moment.');
+  if (status === 422) return new Error('Messages must be between 1 and 500 characters.');
+  return new Error(typeof detail === 'string' ? detail : 'Something went wrong. Try again.');
+}
+
+/* ---------- UI helpers ---------- */
+const scrollDown = () => { log.scrollTop = log.scrollHeight; };
+function clearEmpty(){ const e = log.querySelector('.empty'); if (e) e.remove(); }
+function addMsg(role, text){
+  clearEmpty();
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  if (role === 'assistant') el.innerHTML = render(text); else el.textContent = text;
+  log.appendChild(el); scrollDown(); return el;
+}
+function addTyping(){
+  const el = document.createElement('div');
+  el.className = 'typing'; el.setAttribute('aria-label', 'The tutor is writing');
+  el.innerHTML = '<i></i><i></i><i></i>';
+  log.appendChild(el); scrollDown(); return el;
+}
+function addError(message, retryText){
+  const el = document.createElement('div');
+  el.className = 'msg error'; el.setAttribute('role', 'alert');
+  const p = document.createElement('p'); p.textContent = message; el.appendChild(p);
+  if (retryText) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Try again';
+    b.onclick = () => { el.remove(); send(retryText, true); };
+    el.appendChild(b);
+  }
+  log.appendChild(el); scrollDown();
+}
+function showEmpty(){
+  log.innerHTML = '';
+  const el = document.createElement('div'); el.className = 'empty';
+  el.innerHTML = '<h2>What do you want to learn?</h2><p>Ask about arrays, stacks, recursion, Big-O or any algorithm. You get step-by-step explanations, and hints before full solutions.</p>';
+  const chips = document.createElement('div'); chips.className = 'chips';
+  SUGGESTIONS.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = s;
+    b.onclick = () => send(s); chips.appendChild(b);
+  });
+  el.appendChild(chips); log.appendChild(el);
+}
+function setBusy(v){ busy = v; sendBtn.disabled = v; }
+function autosize(){ input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 160) + 'px'; }
+function updateCount(){
+  const n = input.value.length;
+  count.textContent = n >= 400 ? n + '/500' : '';
+  count.classList.toggle('warn', n >= 480);
+}
+function closeSide(){ side.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+
+/* ---------- conversations ---------- */
+function renderList(){
+  list.innerHTML = '';
+  if (!conversations.length) { list.innerHTML = '<div class="list-note">No conversations yet.</div>'; return; }
+  conversations.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = c.title; b.title = c.title;
+    if (c.id === currentId) b.setAttribute('aria-current', 'true');
+    b.onclick = () => openConv(c.id);
+    list.appendChild(b);
+  });
+}
+async function loadList(){
+  try { conversations = await api('/conversations'); renderList(); }
+  catch { list.innerHTML = '<div class="list-note">Could not load conversations.</div>'; }
+}
+async function openConv(id){
+  if (busy) return;
+  try {
+    const d = await api('/conversations/' + id);
+    currentId = id; log.innerHTML = '';
+    d.messages.forEach(m => addMsg(m.role, m.content));
+    if (!d.messages.length) showEmpty();
+    const c = conversations.find(c => c.id === id);
+    titleEl.textContent = c ? c.title : 'Conversation';
+    renderList(); closeSide(); scrollDown();
+  } catch (e) { addError(e.message); }
+}
+function newConversation(){
+  if (busy) return;
+  currentId = null; titleEl.textContent = 'New conversation';
+  showEmpty(); renderList(); closeSide(); input.focus();
+}
+
+/* ---------- streaming ---------- */
+async function streamChat(text, typing){
+  let res;
+  try {
+    res = await fetch('/chat/stream', {method:'POST', headers:{'Content-Type':'application/json'},
+                                       body: JSON.stringify({conversation_id: currentId, message: text})});
+  } catch {
+    throw new Error("Can't reach the server. Check that it's running, then try again.");
+  }
+  if (!res.ok) {
+    let data = null; try { data = await res.json(); } catch {}
+    throw httpError(res.status, data);
+  }
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let buf = '', answer = '', el = null, finished = false, raf = 0;
+  const paint = () => {
+    raf = 0;
+    const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+    el.innerHTML = render(answer);
+    if (stick) scrollDown();
+  };
+  try {
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, {stream: true});
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line);
+        if (ev.error) throw new Error(ev.error);
+        if (ev.delta) {
+          if (!el) { typing.remove(); el = addMsg('assistant', ''); }
+          answer += ev.delta;
+          if (!raf) raf = requestAnimationFrame(paint);
+        }
+        if (ev.done) finished = true;
+      }
+    }
+    if (!finished || !el) throw new Error('The reply was cut off. Try again.');
+    if (raf) cancelAnimationFrame(raf);
+    el.innerHTML = render(answer); scrollDown();
+  } catch (e) {
+    if (raf) cancelAnimationFrame(raf);
+    if (el) el.remove();   // the server did not save a partial answer, so do not show one
+    throw (e instanceof SyntaxError ? new Error('The reply was cut off. Try again.') : e);
+  }
+}
+
+/* ---------- sending ---------- */
+async function send(text, isRetry = false){
+  text = (text || '').trim();
+  if (busy || !text) return;
+  setBusy(true);
+  if (!isRetry) { addMsg('user', text); input.value = ''; autosize(); updateCount(); }
+  const typing = addTyping();
+  try {
+    if (currentId === null) {
+      const c = await api('/conversations', {title: text.slice(0, 60)});
+      currentId = c.conversation_id; titleEl.textContent = c.title;
+      await loadList();
+    }
+    await streamChat(text, typing);
+  } catch (e) {
+    typing.remove(); addError(e.message, text);
+  } finally { setBusy(false); input.focus(); }
+}
+
+form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+});
+input.addEventListener('input', () => { autosize(); updateCount(); });
+$('#newBtn').addEventListener('click', newConversation);
+menuBtn.addEventListener('click', () => {
+  const open = side.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSide(); });
+
+showEmpty(); loadList(); input.focus();
+</script>
+</body>
+</html>

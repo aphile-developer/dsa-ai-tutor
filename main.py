@@ -1,6 +1,8 @@
-
 # FastAPI helps us create HTTP endpoints.
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+import json
+from pathlib import Path
 
 # BaseModel helps us validate data sent to our API.
 from pydantic import BaseModel, Field
@@ -14,7 +16,7 @@ from database import (
     list_conversations
 )
 # Import our AI service.
-from ai_service import generate_reply
+from ai_service import generate_reply, stream_reply
 
 # Create the FastAPI application.
 app = FastAPI()
@@ -35,14 +37,11 @@ class ConversationRequest(BaseModel):
         max_length=100
     )
 
-# Our first HTTP GET endpoint.
+# Serve the chat page from the static folder.
 @app.get("/")
 def home():
 
-    return {
-        "message": "Welcome to the DSA Tutor API!",
-        "status": "Running"
-    }
+    return FileResponse(Path(__file__).with_name("static") / "index.html")
 
 # Check whether our API is working.
 @app.get("/health")
@@ -112,6 +111,71 @@ def get_all_conversations():
 
     return list_conversations()
 
+
+
+# Stream the AI's answer piece by piece while it is being written.
+@app.post("/chat/stream")
+def chat_stream(request: ChatRequest):
+
+    conversations = list_conversations()
+
+    conversation_exists = any(
+        conversation["id"] == request.conversation_id
+        for conversation in conversations
+    )
+
+    if not conversation_exists:
+        raise HTTPException(
+            status_code=404,
+            detail="Conversation not found."
+        )
+
+    history = get_messages(request.conversation_id)
+
+    history.append({
+        "role": "user",
+        "content": request.message
+    })
+
+    pieces = stream_reply(history)
+
+    # Wait for the first piece, so we can still send a normal error
+    # if the AI service is down.
+    try:
+        first = next(pieces)
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is temporarily unavailable."
+        )
+
+    def event_stream():
+        answer = [first]
+        yield json.dumps({"delta": first}) + "\n"
+
+        try:
+            for piece in pieces:
+                answer.append(piece)
+                yield json.dumps({"delta": piece}) + "\n"
+
+        except Exception:
+            yield json.dumps({
+                "error": "The reply was interrupted. Please try again."
+            }) + "\n"
+            return
+
+        # Save only after the full answer has arrived.
+        save_message(request.conversation_id, "user", request.message)
+        save_message(request.conversation_id, "assistant", "".join(answer))
+
+        yield json.dumps({"done": True}) + "\n"
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )
 
 
 # Create a new conversation.
