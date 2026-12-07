@@ -105,11 +105,6 @@ def chat(request: ChatRequest):
         "answer": answer
     }
 
-    # Retrieve all saved conversations.
-@app.get("/conversations")
-def get_all_conversations():
-
-    return list_conversations()
 
 
 
